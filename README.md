@@ -27,7 +27,7 @@ All data is persisted in MongoDB — no hardcoded student lists, fake database c
 - **Explicit Bulk Delete Mode**: Checkboxes stay completely hidden during normal browsing (including on hover). Clicking **Bulk Delete** in the toolbar smoothly slides student names to reveal clickable checkboxes alongside untouched circular avatars, shows a selection bar (`Select All`, `Cancel`, `Delete Selected`), confirms via modal, safely reports partially missing IDs (`deletedIds` / `notFoundIds`), and slides names back into alignment upon cancel or completion.
 - **Course-Wise CSV Export**: Clicking **Export CSV** opens `ExportCsvDialog` allowing admins to export **All Courses** (`students-export-all.csv`) or any specific course (`students-export-<course>.csv`) via `GET /api/students/export` with CSV formula-injection neutralization.
 - **UX & Accessibility**: Electric Violet (`#7565F5`), Soft Lavender (`#F5F3FF`), Midnight (`#17172B`), and Mint (`#B8F3D5`) Glassmorphism theme with Light/Dark toggle persisted in `localStorage`, toast notifications (`success`, `warning`, `error`), skeleton/button loading states, 4 distinct empty/error states, responsive desktop table + mobile student cards, and mobile drawer navigation.
-- **API Test Suite**: Complete 13-folder Postman collection with 68 automated assertions and local environment file.
+- **API Test Suite**: Complete 13-folder Postman collection with 71 automated assertions and local environment file.
 
 ---
 
@@ -319,7 +319,7 @@ Static routes (`/stats`, `/export`, `/bulk`) are registered **before** `/:id` in
 
 1. Ensure MongoDB and the backend (`npm run dev:backend`) are running.
 2. Open **Postman** → click **Import** and select both files from `postman/`:
-   - `postman/StudentHub_API_Collection.json` (**StudentHub API Testing** — 13 folders, 44 requests, 68 assertions)
+   - `postman/StudentHub_API_Collection.json` (**StudentHub API Testing** — 13 folders, 46 requests, 71 assertions)
    - `postman/StudentHub_Local.postman_environment.json` (**StudentHub Local**)
 3. Select the **StudentHub Local** environment in the top-right dropdown.
 4. Click **`...`** next to **StudentHub API Testing** → **Run collection** → **Run StudentHub API Testing**.

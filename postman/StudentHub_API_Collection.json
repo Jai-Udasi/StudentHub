@@ -125,7 +125,7 @@
                   "    pm.response.to.have.status(201);",
                   "});",
                   "",
-                  "pm.test(\"Student is created with server-generated numeric studentId and trimmed fields\", function () {",
+                  "pm.test(\"Student is created with server-generated numeric studentId, gender, and trimmed fields\", function () {",
                   "    const json = pm.response.json();",
                   "    pm.expect(json.status).to.eql(\"success\");",
                   "    pm.expect(json.data).to.be.an(\"object\");",
@@ -135,6 +135,7 @@
                   "    pm.expect(json.data.lastName).to.eql(\"Sharma\");",
                   "    pm.expect(json.data.age).to.eql(20);",
                   "    pm.expect(json.data.course).to.eql(\"B.Tech Computer Science\");",
+                  "    pm.expect(json.data.gender).to.eql(\"Male\");",
                   "    pm.expect(json.data.createdAt).to.be.a(\"string\");",
                   "    pm.expect(json.data.updatedAt).to.be.a(\"string\");",
                   "    pm.expect(json.data._id).to.be.undefined;",
@@ -167,7 +168,7 @@
             "description": "Creates a student with extra whitespace to verify trimming, validates response structure, and saves studentId into collection and environment variables.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"  Aarav  \",\n  \"lastName\": \"  Sharma  \",\n  \"age\": 20,\n  \"course\": \"  B.Tech Computer Science  \"\n}",
+              "raw": "{\n  \"firstName\": \"  Aarav  \",\n  \"lastName\": \"  Sharma  \",\n  \"age\": 20,\n  \"course\": \"  B.Tech Computer Science  \",\n  \"gender\": \"Male\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -223,7 +224,7 @@
             "description": "Verifies two students can have the exact same firstName and lastName while receiving different unique studentIds.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Aarav\",\n  \"lastName\": \"Sharma\",\n  \"age\": 22,\n  \"course\": \"B.Sc Data Science\"\n}",
+              "raw": "{\n  \"firstName\": \"Aarav\",\n  \"lastName\": \"Sharma\",\n  \"age\": 22,\n  \"course\": \"B.Sc Data Science\",\n  \"gender\": \"Male\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -273,7 +274,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Ananya\",\n  \"lastName\": \"Iyer\",\n  \"age\": 19,\n  \"course\": \"B.Sc Mathematics\"\n}",
+              "raw": "{\n  \"firstName\": \"Ananya\",\n  \"lastName\": \"Iyer\",\n  \"age\": 19,\n  \"course\": \"B.Sc Mathematics\",\n  \"gender\": \"Female\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -323,7 +324,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Priya\",\n  \"lastName\": \"Nair\",\n  \"age\": 23,\n  \"course\": \"B.Tech Computer Science\"\n}",
+              "raw": "{\n  \"firstName\": \"Priya\",\n  \"lastName\": \"Nair\",\n  \"age\": 23,\n  \"course\": \"B.Tech Computer Science\",\n  \"gender\": \"Female\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -373,7 +374,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Rohan\",\n  \"lastName\": \"Deshmukh\",\n  \"age\": 21,\n  \"course\": \"B.Sc Physics\"\n}",
+              "raw": "{\n  \"firstName\": \"Rohan\",\n  \"lastName\": \"Deshmukh\",\n  \"age\": 21,\n  \"course\": \"B.Sc Physics\",\n  \"gender\": \"Male\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -423,7 +424,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Aaradhya\",\n  \"lastName\": \"Singh\",\n  \"age\": 24,\n  \"course\": \"B.Tech Computer Science\"\n}",
+              "raw": "{\n  \"firstName\": \"Aaradhya\",\n  \"lastName\": \"Singh\",\n  \"age\": 24,\n  \"course\": \"B.Tech Computer Science\",\n  \"gender\": \"Female\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -569,6 +570,52 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "GET Student Dashboard Statistics & Course Breakdown",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Returns aggregated dashboard stats and courseBreakdown array\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data.totalStudents).to.be.a(\"number\").and.be.at.least(6);",
+                  "    pm.expect(json.data.totalCourses).to.be.a(\"number\").and.be.at.least(4);",
+                  "    pm.expect(json.data.averageAge).to.be.a(\"number\").and.be.above(0);",
+                  "    pm.expect(json.data.newlyAddedStudents).to.be.a(\"number\").and.be.at.least(6);",
+                  "    pm.expect(json.data.courses).to.be.an(\"array\").and.have.lengthOf(json.data.totalCourses);",
+                  "    pm.expect(json.data.courseBreakdown).to.be.an(\"array\").and.have.lengthOf(json.data.totalCourses);",
+                  "    const sumCounts = json.data.courseBreakdown.reduce(function (acc, item) { return acc + item.count; }, 0);",
+                  "    pm.expect(sumCounts).to.eql(json.data.totalStudents);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "stats"
+              ]
+            },
+            "description": "Verifies MongoDB-aggregated totals, distinct deduplicated courses, average age, newly added count, and courseBreakdown counts."
+          },
+          "response": []
         }
       ]
     },
@@ -635,7 +682,7 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test(\"Student details updated while preserving studentId\", function () {",
+                  "pm.test(\"Student details and gender updated while preserving studentId\", function () {",
                   "    const json = pm.response.json();",
                   "    const expectedId = Number(pm.collectionVariables.get(\"studentId\"));",
                   "    pm.expect(json.status).to.eql(\"success\");",
@@ -644,6 +691,7 @@
                   "    pm.expect(json.data.lastName).to.eql(\"Sharma-Verma\");",
                   "    pm.expect(json.data.age).to.eql(21);",
                   "    pm.expect(json.data.course).to.eql(\"B.Tech Computer Science\");",
+                  "    pm.expect(json.data.gender).to.eql(\"Other\");",
                   "});"
                 ]
               }
@@ -670,7 +718,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"  Aarav  \",\n  \"lastName\": \"  Sharma-Verma  \",\n  \"age\": 21,\n  \"course\": \"B.Tech Computer Science\"\n}",
+              "raw": "{\n  \"firstName\": \"  Aarav  \",\n  \"lastName\": \"  Sharma-Verma  \",\n  \"age\": 21,\n  \"course\": \"B.Tech Computer Science\",\n  \"gender\": \"Other\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1416,7 +1464,7 @@
       "name": "11. Bulk Delete",
       "item": [
         {
-          "name": "DELETE Bulk Delete Multiple Students",
+          "name": "DELETE Bulk Delete Multiple Students (With Partial Missing ID Reporting)",
           "event": [
             {
               "listen": "test",
@@ -1426,10 +1474,12 @@
                   "pm.test(\"Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Bulk delete removes all 3 requested students\", function () {",
+                  "pm.test(\"Bulk delete removes all 3 existing students and reports notFoundIds safely\", function () {",
                   "    const json = pm.response.json();",
                   "    pm.expect(json.status).to.eql(\"success\");",
                   "    pm.expect(json.data.deletedCount).to.eql(3);",
+                  "    pm.expect(json.data.deletedIds).to.be.an(\"array\").and.have.lengthOf(3);",
+                  "    pm.expect(json.data.notFoundIds).to.eql([999998]);",
                   "});"
                 ]
               }
@@ -1456,7 +1506,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"studentIds\": [{{duplicateNameStudentId}}, {{ananyaId}}, {{priyaId}}]\n}",
+              "raw": "{\n  \"studentIds\": [{{duplicateNameStudentId}}, {{ananyaId}}, {{priyaId}}, 999998]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2012,6 +2062,52 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"studentIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Reject Invalid Gender Value (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects unsupported gender value with 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Kabir\",\n  \"lastName\": \"Malhotra\",\n  \"age\": 21,\n  \"course\": \"B.Sc Physics\",\n  \"gender\": \"InvalidGender\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
