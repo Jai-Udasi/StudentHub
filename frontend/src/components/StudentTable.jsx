@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import {
   AlertCircle,
   BookX,
@@ -18,31 +17,18 @@ export default function StudentTable({
   error,
   activeSearch,
   selectedCourse,
+  bulkMode = false,
   selectedIds = [],
   onToggleSelect,
-  onToggleSelectAll,
   onRetry,
   onClearFilters,
   onClearCourse,
   onAddStudent,
+  onViewStudent,
   onEditStudent,
   onDeleteStudent,
 }) {
-  const selectAllRef = useRef(null);
-
   const selectedSet = new Set(selectedIds);
-  const allVisibleSelected =
-    students.length > 0 &&
-    students.every((student) => selectedSet.has(student.studentId));
-  const someVisibleSelected =
-    students.some((student) => selectedSet.has(student.studentId)) &&
-    !allVisibleSelected;
-
-  useEffect(() => {
-    if (selectAllRef.current) {
-      selectAllRef.current.indeterminate = someVisibleSelected;
-    }
-  }, [someVisibleSelected]);
 
   if (error) {
     return (
@@ -82,7 +68,6 @@ export default function StudentTable({
               className="flex items-center justify-between gap-4 rounded-xl bg-[#F5F3FF]/70 p-3.5 dark:bg-white/5"
             >
               <div className="flex items-center gap-3">
-                <div className="h-4 w-4 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
                 <div className="h-9 w-9 animate-pulse rounded-full bg-slate-200 dark:bg-slate-700" />
                 <div className="space-y-1.5">
                   <div className="h-3.5 w-36 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
@@ -195,18 +180,6 @@ export default function StudentTable({
     <>
       {/* Mobile-Friendly Student Cards (< md) */}
       <div className="divide-y divide-slate-200/70 md:hidden dark:divide-slate-800/80">
-        <div className="flex items-center justify-between bg-[#F5F3FF]/80 px-4 py-3 dark:bg-white/5">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={allVisibleSelected}
-              onChange={onToggleSelectAll}
-              className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#7565F5] dark:border-slate-600"
-            />
-            <span>Select all visible ({students.length})</span>
-          </label>
-        </div>
-
         {students.map((student) => {
           const fullName = `${student.firstName} ${student.lastName}`;
           const isSelected = selectedSet.has(student.studentId);
@@ -220,39 +193,55 @@ export default function StudentTable({
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => onToggleSelect(student.studentId)}
-                    aria-label={`Select ${fullName} (#${student.studentId})`}
-                    className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#7565F5] dark:border-slate-600"
-                  />
-                  <StudentAvatar
-                    firstName={student.firstName}
-                    lastName={student.lastName}
-                    studentId={student.studentId}
-                  />
-                  <div className="min-w-0">
-                    <p
-                      title={fullName}
-                      className="truncate text-sm font-bold text-[#0F172A] dark:text-white"
-                    >
-                      {fullName}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-md bg-[#F5F3FF] px-2 py-0.5 font-mono text-[11px] font-bold text-[#7565F5] ring-1 ring-[#7565F5]/20 dark:bg-[#7565F5]/20 dark:text-[#C4BCFF]">
-                        #{student.studentId}
-                      </span>
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                        {student.age} yrs
-                      </span>
+                <div className="flex min-w-0 items-center">
+                  <div
+                    className={`flex shrink-0 items-center overflow-hidden transition-all duration-200 ease-out ${
+                      bulkMode
+                        ? 'mr-3 w-5 opacity-100'
+                        : 'pointer-events-none mr-0 w-0 opacity-0'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      tabIndex={bulkMode ? 0 : -1}
+                      aria-hidden={!bulkMode}
+                      onChange={() => onToggleSelect(student.studentId)}
+                      aria-label={`Select ${fullName} (#${student.studentId})`}
+                      className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#7565F5] dark:border-slate-600"
+                    />
+                  </div>
+
+                  <div className="flex min-w-0 items-center gap-3">
+                    <StudentAvatar
+                      firstName={student.firstName}
+                      lastName={student.lastName}
+                      gender={student.gender}
+                    />
+
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onViewStudent?.(student)}
+                        title={`View details for ${fullName}`}
+                        className="block max-w-full cursor-pointer truncate text-left text-sm font-bold text-[#0F172A] transition-colors hover:text-[#7565F5] hover:underline hover:underline-offset-2 dark:text-white dark:hover:text-[#C4BCFF]"
+                      >
+                        {fullName}
+                      </button>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center rounded-md bg-[#F5F3FF] px-2 py-0.5 font-mono text-[11px] font-bold text-[#7565F5] ring-1 ring-[#7565F5]/20 dark:bg-[#7565F5]/20 dark:text-[#C4BCFF]">
+                          #{student.studentId}
+                        </span>
+                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {student.age} yrs
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pl-7">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pl-12">
                 <span
                   title={student.course}
                   className="inline-flex max-w-[180px] items-center truncate rounded-full bg-[#B8F3D5]/55 px-2.5 py-1 text-xs font-semibold text-[#17172B] dark:bg-[#B8F3D5]/15 dark:text-[#B8F3D5]"
@@ -286,19 +275,9 @@ export default function StudentTable({
 
       {/* Desktop & Tablet Table View (md+) */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[700px] border-collapse text-left">
+        <table className="w-full min-w-[680px] border-collapse text-left">
           <thead>
             <tr className="border-b border-slate-200/80 bg-[#F5F3FF]/85 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-white/5 dark:text-slate-400">
-              <th className="w-12 px-5 py-3.5">
-                <input
-                  ref={selectAllRef}
-                  type="checkbox"
-                  checked={allVisibleSelected}
-                  onChange={onToggleSelectAll}
-                  aria-label="Select all visible students"
-                  className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#7565F5] dark:border-slate-600"
-                />
-              </th>
               <th className="whitespace-nowrap px-5 py-3.5">Student ID</th>
               <th className="px-5 py-3.5">Student</th>
               <th className="px-5 py-3.5">Age</th>
@@ -320,35 +299,49 @@ export default function StudentTable({
                       : 'hover:bg-[#F5F3FF]/65 dark:hover:bg-white/5'
                   }`}
                 >
-                  <td className="px-5 py-4">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => onToggleSelect(student.studentId)}
-                      aria-label={`Select ${fullName} (#${student.studentId})`}
-                      className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#7565F5] dark:border-slate-600"
-                    />
-                  </td>
-
                   <td className="whitespace-nowrap px-5 py-4">
                     <span className="inline-flex items-center rounded-lg bg-[#F5F3FF] px-2.5 py-1 font-mono text-xs font-bold text-[#7565F5] ring-1 ring-[#7565F5]/20 dark:bg-[#7565F5]/20 dark:text-[#C4BCFF] dark:ring-[#7565F5]/30">
                       #{student.studentId}
                     </span>
                   </td>
 
+                  {/* Student Column: Slides smoothly right to reveal checkbox only in Bulk Delete mode */}
                   <td className="px-5 py-4">
-                    <div className="flex items-center gap-3.5">
-                      <StudentAvatar
-                        firstName={student.firstName}
-                        lastName={student.lastName}
-                        studentId={student.studentId}
-                      />
-                      <span
-                        title={fullName}
-                        className="max-w-[220px] truncate text-sm font-semibold text-[#0F172A] dark:text-white"
+                    <div className="inline-flex items-center">
+                      <div
+                        className={`flex shrink-0 items-center overflow-hidden transition-all duration-200 ease-out ${
+                          bulkMode
+                            ? 'mr-3 w-5 opacity-100'
+                            : 'pointer-events-none mr-0 w-0 opacity-0'
+                        }`}
                       >
-                        {fullName}
-                      </span>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          tabIndex={bulkMode ? 0 : -1}
+                          aria-hidden={!bulkMode}
+                          onChange={() => onToggleSelect(student.studentId)}
+                          aria-label={`Select ${fullName} (#${student.studentId})`}
+                          className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#7565F5] dark:border-slate-600"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3.5">
+                        <StudentAvatar
+                          firstName={student.firstName}
+                          lastName={student.lastName}
+                          gender={student.gender}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => onViewStudent?.(student)}
+                          title={`View details for ${fullName}`}
+                          className="max-w-[220px] cursor-pointer truncate text-left text-sm font-semibold text-[#0F172A] transition-colors hover:text-[#7565F5] hover:underline hover:underline-offset-2 dark:text-white dark:hover:text-[#C4BCFF]"
+                        >
+                          {fullName}
+                        </button>
+                      </div>
                     </div>
                   </td>
 

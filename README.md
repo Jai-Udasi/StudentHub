@@ -10,22 +10,24 @@ All data is persisted in MongoDB — no hardcoded student lists, fake database c
 
 ## 2. Features
 
-- **Real-Time Dashboard Statistics**: Live MongoDB aggregation for Total Students, Total Distinct Courses, Average Student Age, and Newly Added Students (last 7 days).
+- **Real-Time Dashboard Statistics**: Live MongoDB aggregation for Total Students, Total Distinct Courses (case-insensitively deduplicated), Average Student Age, and Newly Added Students (last 7 days).
 - **Full Student CRUD with Preview Confirmation**:
-  - Single reusable `StudentForm` modal for both **Add Student** and **Edit Student**.
+  - Single reusable `StudentForm` modal for both **Add Student** and **Edit Student**, featuring a dynamic **Course** dropdown (existing MongoDB courses + **+ Add New Course** with case-insensitive duplicate-course prevention) and a **Gender** selector (`Male`, `Female`, `Other`).
   - Mandatory **Preview Confirmation Dialog** before every `POST` or `PUT` request, with **Edit Details** returning to the same form with all values preserved.
   - Explicit **Delete Confirmation Modal** showing student full name and ID, with automatic previous-page recovery when deleting the last record on a page.
+- **Student Quick-View Details Modal**: Clicking any student's name opens a clean read-only profile modal showing their `#studentId`, gender-coded circular avatar, course, age, **Enrolled Date** (`createdAt`), and **Last Updated** (`updatedAt`) timestamps from MongoDB.
+- **Gender-Coded Avatars**: Gender is captured in the form and stored in MongoDB without cluttering the listing table — visually represented on circular avatars as **Light Blue** (`Male`), **Light Pink** (`Female`), and **Rainbow** (`Other`).
 - **Atomic Backend Student ID Generation**: Sequential numeric IDs starting at `1001`, generated exclusively by the backend using a dedicated `Counter` collection with atomic `findOneAndUpdate` + `$inc`. Concurrent creations never collide, and deleted IDs are never reused.
 - **Duplicate-Name Support**: Multiple students can share the exact same first and last name while remaining uniquely identified by `studentId`.
 - **Search, Course Filtering & Sorting**:
-  - Partial, case-insensitive First Name search and exact numeric Student ID search.
+  - Partial, case-insensitive First Name search and exact numeric Student ID search using custom middle-aligned glassmorphic dropdowns (`SelectDropdown`).
   - Dynamic Course Filter dropdown populated directly from MongoDB.
   - Backend sorting by `studentId`, `firstName`, `lastName`, or `age` in ascending or descending order.
   - Database-level pagination (`5`, `10`, `20`, `50` rows per page) that resets to Page 1 when filters or searches change.
-- **Bulk Delete**: Row checkboxes, select-all visible toggle, selected count bar, confirmation modal, and safe handling of partially missing IDs (`deletedIds` / `notFoundIds`).
-- **CSV Export**: Exports all or filtered students via `GET /api/students/export` as `students-export.csv` with CSV formula-injection neutralization.
-- **UX & Accessibility**: Light/Dark Glassmorphism theme toggle persisted in `localStorage`, toast notifications (`success`, `warning`, `error`), skeleton/button loading states, 4 distinct empty/error states, responsive desktop table + mobile student cards, and mobile drawer navigation.
-- **API Test Suite**: Complete 13-folder Postman collection with automated assertions and local environment file.
+- **Explicit Bulk Delete Mode**: Checkboxes stay completely hidden during normal browsing (including on hover). Clicking **Bulk Delete** in the toolbar smoothly slides student names to reveal clickable checkboxes alongside untouched circular avatars, shows a selection bar (`Select All`, `Cancel`, `Delete Selected`), confirms via modal, safely reports partially missing IDs (`deletedIds` / `notFoundIds`), and slides names back into alignment upon cancel or completion.
+- **Course-Wise CSV Export**: Clicking **Export CSV** opens `ExportCsvDialog` allowing admins to export **All Courses** (`students-export-all.csv`) or any specific course (`students-export-<course>.csv`) via `GET /api/students/export` with CSV formula-injection neutralization.
+- **UX & Accessibility**: Electric Violet (`#7565F5`), Soft Lavender (`#F5F3FF`), Midnight (`#17172B`), and Mint (`#B8F3D5`) Glassmorphism theme with Light/Dark toggle persisted in `localStorage`, toast notifications (`success`, `warning`, `error`), skeleton/button loading states, 4 distinct empty/error states, responsive desktop table + mobile student cards, and mobile drawer navigation.
+- **API Test Suite**: Complete 13-folder Postman collection with 68 automated assertions and local environment file.
 
 ---
 
@@ -71,16 +73,19 @@ StudentHub/
 │   │   │   ├── BulkDeleteDialog.jsx    # Bulk delete confirmation modal
 │   │   │   ├── CourseFilter.jsx        # Dynamic MongoDB course filter dropdown
 │   │   │   ├── DeleteDialog.jsx        # Single student delete confirmation modal
+│   │   │   ├── ExportCsvDialog.jsx     # Course-wise / All Courses CSV export dialog
 │   │   │   ├── Header.jsx              # Top bar, theme toggle, admin avatar
 │   │   │   ├── Pagination.jsx          # Page navigation, counts & page-size selector
 │   │   │   ├── PreviewDialog.jsx       # Pre-save / pre-update preview confirmation
 │   │   │   ├── SearchBar.jsx           # First Name / Student ID search with clear button
+│   │   │   ├── SelectDropdown.jsx      # Reusable accessible glassmorphic dropdown
 │   │   │   ├── Sidebar.jsx             # Midnight navigation sidebar & mobile drawer
 │   │   │   ├── SortControl.jsx         # Sort field dropdown & Asc/Desc toggle
 │   │   │   ├── StatsCards.jsx          # 4 live backend-derived statistics cards
-│   │   │   ├── StudentAvatar.jsx       # Deterministic initials avatar
+│   │   │   ├── StudentAvatar.jsx       # Gender-coded circular initials avatar
+│   │   │   ├── StudentDetailsModal.jsx # Read-only student quick-view profile modal
 │   │   │   ├── StudentForm.jsx         # Reusable Add/Edit student modal form
-│   │   │   ├── StudentTable.jsx        # Desktop table, mobile cards & 4 empty states
+│   │   │   ├── StudentTable.jsx        # Desktop table, mobile cards, slide-in bulk mode & 4 empty states
 │   │   │   └── Toast.jsx               # Success, warning & error toast notifications
 │   │   ├── services/
 │   │   │   └── api.js                  # Axios client & API helpers
@@ -231,10 +236,11 @@ Static routes (`/stats`, `/export`, `/bulk`) are registered **before** `/:id` in
 **Request Body:**
 ```json
 {
-  "firstName": "John",
-  "lastName": "Doe",
+  "firstName": "Aarav",
+  "lastName": "Sharma",
   "age": 20,
-  "course": "Computer Science"
+  "course": "B.Tech Computer Science",
+  "gender": "Male"
 }
 ```
 
@@ -245,17 +251,18 @@ Static routes (`/stats`, `/export`, `/bulk`) are registered **before** `/:id` in
   "message": "Student created successfully",
   "data": {
     "studentId": 1001,
-    "firstName": "John",
-    "lastName": "Doe",
+    "firstName": "Aarav",
+    "lastName": "Sharma",
     "age": 20,
-    "course": "Computer Science",
+    "course": "B.Tech Computer Science",
+    "gender": "Male",
     "createdAt": "2026-12-30T19:08:30.000Z",
     "updatedAt": "2026-12-30T19:08:30.000Z"
   }
 }
 ```
 
-### Paginated List — `GET /api/students?course=Computer%20Science&sortBy=age&sortOrder=desc&page=1&limit=10`
+### Paginated List — `GET /api/students?course=B.Tech%20Computer%20Science&sortBy=age&sortOrder=desc&page=1&limit=10`
 
 **Response (`200 OK`):**
 ```json
@@ -264,10 +271,11 @@ Static routes (`/stats`, `/export`, `/bulk`) are registered **before** `/:id` in
   "data": [
     {
       "studentId": 1001,
-      "firstName": "John",
-      "lastName": "Doe",
+      "firstName": "Aarav",
+      "lastName": "Sharma",
       "age": 20,
-      "course": "Computer Science",
+      "course": "B.Tech Computer Science",
+      "gender": "Male",
       "createdAt": "2026-12-30T19:08:30.000Z",
       "updatedAt": "2026-12-30T19:08:30.000Z"
     }
@@ -332,7 +340,8 @@ Static routes (`/stats`, `/export`, `/bulk`) are registered **before** `/:id` in
 | `firstName` | `String` | Required, trimmed, max 100 chars (indexed) |
 | `lastName` | `String` | Required, trimmed, max 100 chars |
 | `age` | `Number` | Required, positive integer (`1`–`150`) |
-| `course` | `String` | Required, trimmed, max 120 chars (indexed) |
+| `course` | `String` | Required, trimmed (whitespace-normalized), max 120 chars (indexed) |
+| `gender` | `String` | Enum: `'Male'`, `'Female'`, `'Other'` (default `'Other'`) |
 | `createdAt` | `Date` | Automatically managed by Mongoose `timestamps` |
 | `updatedAt` | `Date` | Automatically managed by Mongoose `timestamps` |
 
@@ -360,10 +369,10 @@ Static routes (`/stats`, `/export`, `/bulk`) are registered **before** `/:id` in
 All query operations execute on MongoDB (never by fetching all documents into memory):
 
 - **Search**:
-  - `searchType=firstName&search=John`: Case-insensitive partial regex match (special regex characters escaped safely).
-  - `searchType=id&search=1001`: Exact numeric match on `studentId` (non-numeric IDs return `400`).
+  - `searchType=firstName&search=Aarav`: Case-insensitive partial regex match (special regex characters escaped safely).
+  - `searchType=id&search=1005`: Exact numeric match on `studentId` (non-numeric IDs return `400`).
 - **Course Filtering**:
-  - `course=Computer Science`: Case-insensitive exact course match; combines seamlessly with search, sorting, and pagination.
+  - `course=B.Tech Computer Science`: Case-insensitive exact course match; combines seamlessly with search, sorting, and pagination.
 - **Sorting**:
   - Validated `sortBy` (`studentId`, `firstName`, `lastName`, `age`) and `sortOrder` (`asc`, `desc`) with English case-insensitive collation (`{ locale: 'en', strength: 2 }`) and `studentId` tie-breaker.
 - **Pagination**:
@@ -374,10 +383,14 @@ All query operations execute on MongoDB (never by fetching all documents into me
 
 ## 17. CSV Export Instructions
 
-- **From the Dashboard**: Click the **Export CSV** button in the Student Directory toolbar to download `students-export.csv` matching your current search, course filter, and sort order.
+- **From the Dashboard**: Click the **Export CSV** button in the Student Directory toolbar to open the **Export Students CSV** dialog. Choose **All Courses** (`students-export-all.csv`) or any individual course (`students-export-<course>.csv`) and click **Download CSV**.
 - **Direct API Call**:
   ```powershell
-  Invoke-WebRequest -UseBasicParsing "http://localhost:5000/api/students/export" -OutFile students-export.csv
+  # Export all students
+  Invoke-WebRequest -UseBasicParsing "http://localhost:5000/api/students/export" -OutFile students-export-all.csv
+
+  # Export a single course
+  Invoke-WebRequest -UseBasicParsing "http://localhost:5000/api/students/export?course=B.Tech%20Computer%20Science" -OutFile students-export-b-tech-computer-science.csv
   ```
 - **Included Columns**: `studentId,firstName,lastName,age,course,createdAt,updatedAt`.
 - **Security**: Values beginning with `=`, `+`, `-`, `@`, tab, or carriage return are automatically prefixed with `'` to protect against spreadsheet CSV formula injection, and cells containing commas, quotes, or newlines follow RFC 4180 quoting.
@@ -393,4 +406,4 @@ All query operations execute on MongoDB (never by fetching all documents into me
 | Frontend shows `Unable to load students` / `Network Error` | Backend is not running on port `5000` or `VITE_API_BASE_URL` in `frontend/.env` does not match `PORT` in `backend/.env`. Start `npm run dev:backend` and refresh. |
 | CORS error in browser console | Verify `CLIENT_ORIGIN` in `backend/.env` matches the exact Vite URL (`http://localhost:5173`). |
 | Port `5000` or `5173` already in use | Stop any existing Node process using that port or update `PORT` / `VITE_API_BASE_URL` consistently in both `.env` files. |
-| `400 Bad Request` on `POST /api/students` | Ensure `firstName`, `lastName`, and `course` are non-empty strings, `age` is an integer between `1` and `150`, and `studentId` is omitted from the request body. |
+| `400 Bad Request` on `POST /api/students` | Ensure `firstName`, `lastName`, and `course` are non-empty strings, `age` is an integer between `1` and `150`, `gender` (if provided) is `Male`, `Female`, or `Other`, and `studentId` is omitted from the request body. |

@@ -51,25 +51,33 @@ export async function getStudents({
   return response.data;
 }
 
-export async function createStudent({ firstName, lastName, age, course }) {
+export async function createStudent({
+  firstName,
+  lastName,
+  age,
+  course,
+  gender,
+}) {
   const response = await api.post('/students', {
     firstName,
     lastName,
     age,
     course,
+    gender,
   });
   return response.data;
 }
 
 export async function updateStudent(
   studentId,
-  { firstName, lastName, age, course }
+  { firstName, lastName, age, course, gender }
 ) {
   const response = await api.put(`/students/${studentId}`, {
     firstName,
     lastName,
     age,
     course,
+    gender,
   });
   return response.data;
 }

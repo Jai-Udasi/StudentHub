@@ -3,6 +3,7 @@ import {
   ArrowUpDown,
   ArrowUpNarrowWide,
 } from 'lucide-react';
+import SelectDropdown from './SelectDropdown';
 
 const SORT_OPTIONS = [
   { value: 'studentId', label: 'Student ID' },
@@ -19,24 +20,17 @@ export default function SortControl({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3 transition focus-within:border-[#7565F5] focus-within:ring-2 focus-within:ring-[#7565F5]/20 dark:border-slate-700/80 dark:bg-[#0E0E1D]/80">
-        <ArrowUpDown className="mr-2 h-4 w-4 shrink-0 text-[#7565F5] dark:text-[#B8F3D5]" />
-        <select
-          aria-label="Sort students by"
+      <div className="h-10">
+        <SelectDropdown
+          ariaLabel="Sort students by"
           value={sortBy}
-          onChange={(e) => onSortByChange(e.target.value)}
-          className="h-10 cursor-pointer bg-transparent pr-1 text-sm font-medium text-[#0F172A] outline-none dark:text-slate-100"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              className="dark:bg-[#17172B]"
-            >
-              Sort: {option.label}
-            </option>
-          ))}
-        </select>
+          options={SORT_OPTIONS}
+          onChange={onSortByChange}
+          prefix="Sort: "
+          icon={ArrowUpDown}
+          buttonClassName="rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-[#0F172A] hover:border-[#7565F5]/40 hover:bg-[#F5F3FF]/60 dark:border-slate-700/80 dark:bg-[#0E0E1D]/80 dark:text-slate-100 dark:hover:bg-white/10"
+          menuClassName="min-w-[165px]"
+        />
       </div>
 
       <button
@@ -53,12 +47,12 @@ export default function SortControl({
         {sortOrder === 'asc' ? (
           <>
             <ArrowUpNarrowWide className="h-4 w-4" />
-            <span className="hidden sm:inline">Asc</span>
+            <span className="hidden leading-none sm:inline">Asc</span>
           </>
         ) : (
           <>
             <ArrowDownWideNarrow className="h-4 w-4" />
-            <span className="hidden sm:inline">Desc</span>
+            <span className="hidden leading-none sm:inline">Desc</span>
           </>
         )}
       </button>

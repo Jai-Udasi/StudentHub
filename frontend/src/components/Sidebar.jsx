@@ -38,7 +38,7 @@ export default function Sidebar({
               </span>
               <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#B8F3D5]" />
-                Admin Workspace
+                Campus Admin Portal
               </span>
             </div>
           </div>
@@ -95,14 +95,14 @@ export default function Sidebar({
       <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#B8F3D5] text-xs font-bold text-[#17172B]">
-            AD
+            RI
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-white">
-              Admin User
+              Dr. Rajesh Iyer
             </p>
             <p className="truncate text-xs text-slate-400">
-              System Administrator
+              Academic Registrar
             </p>
           </div>
         </div>

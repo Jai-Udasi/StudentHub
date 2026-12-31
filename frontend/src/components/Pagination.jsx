@@ -1,6 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import SelectDropdown from './SelectDropdown';
 
-const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
+const PAGE_SIZE_OPTIONS = [
+  { value: 5, label: '5' },
+  { value: 10, label: '10' },
+  { value: 20, label: '20' },
+  { value: 50, label: '50' },
+];
 
 export default function Pagination({
   currentPage,
@@ -40,22 +46,21 @@ export default function Pagination({
           )}
         </span>
 
-        <label className="inline-flex items-center gap-2">
+        <div className="inline-flex items-center gap-2">
           <span>Rows:</span>
-          <select
-            aria-label="Rows per page"
-            value={pageSize}
-            disabled={loading}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] outline-none focus:border-[#7565F5] disabled:opacity-60 dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100"
-          >
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size} className="dark:bg-[#17172B]">
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+          <div className="h-8">
+            <SelectDropdown
+              ariaLabel="Rows per page"
+              value={pageSize}
+              options={PAGE_SIZE_OPTIONS}
+              disabled={loading}
+              placement="top"
+              onChange={(val) => onPageSizeChange(Number(val))}
+              buttonClassName="rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#0F172A] hover:border-[#7565F5]/40 hover:bg-[#F5F3FF]/60 dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100 dark:hover:bg-white/10"
+              menuClassName="min-w-[76px]"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2 sm:justify-end">
@@ -63,13 +68,13 @@ export default function Pagination({
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={!canGoPrev}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#7565F5]/40 hover:bg-[#F5F3FF] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100 dark:hover:bg-white/10"
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#7565F5]/40 hover:bg-[#F5F3FF] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100 dark:hover:bg-white/10"
         >
           <ChevronLeft className="h-4 w-4" />
-          Previous
+          <span className="leading-none">Previous</span>
         </button>
 
-        <span className="rounded-xl bg-[#F5F3FF] px-3 py-1.5 text-xs font-bold tabular-nums text-[#7565F5] sm:text-sm dark:bg-[#7565F5]/20 dark:text-[#C4BCFF]">
+        <span className="inline-flex h-8 items-center rounded-xl bg-[#F5F3FF] px-3 text-xs font-bold leading-none tabular-nums text-[#7565F5] sm:text-sm dark:bg-[#7565F5]/20 dark:text-[#C4BCFF]">
           Page {totalRecords === 0 ? 0 : currentPage} of{' '}
           {totalRecords === 0 ? 0 : safeTotalPages}
         </span>
@@ -78,9 +83,9 @@ export default function Pagination({
           type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={!canGoNext}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#7565F5]/40 hover:bg-[#F5F3FF] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100 dark:hover:bg-white/10"
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0F172A] transition hover:border-[#7565F5]/40 hover:bg-[#F5F3FF] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100 dark:hover:bg-white/10"
         >
-          Next
+          <span className="leading-none">Next</span>
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>

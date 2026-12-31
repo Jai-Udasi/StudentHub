@@ -23,6 +23,8 @@ import StudentForm from './components/StudentForm';
 import PreviewDialog from './components/PreviewDialog';
 import DeleteDialog from './components/DeleteDialog';
 import BulkDeleteDialog from './components/BulkDeleteDialog';
+import ExportCsvDialog from './components/ExportCsvDialog';
+import StudentDetailsModal from './components/StudentDetailsModal';
 import Toast from './components/Toast';
 import {
   API_BASE_URL,
@@ -58,9 +60,19 @@ const EMPTY_FORM_VALUES = {
   lastName: '',
   age: '',
   course: '',
+  gender: '',
 };
 
-function validateStudentForm(values) {
+const VALID_GENDERS = new Set(['Male', 'Female', 'Other']);
+
+function normalizeCourse(value) {
+  return String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function validateStudentForm(values, existingCourses = [], isAddingNewCourse = false) {
   const errors = {};
 
   const trimmedFirst = values.firstName.trim();
@@ -77,6 +89,10 @@ function validateStudentForm(values) {
     errors.lastName = 'Last name must be 100 characters or fewer.';
   }
 
+  if (!VALID_GENDERS.has(values.gender)) {
+    errors.gender = 'Please select a gender.';
+  }
+
   const trimmedAge = String(values.age ?? '').trim();
   if (!trimmedAge) {
     errors.age = 'Age is required.';
@@ -89,11 +105,18 @@ function validateStudentForm(values) {
     }
   }
 
-  const trimmedCourse = values.course.trim();
+  const trimmedCourse = values.course.trim().replace(/\s+/g, ' ');
   if (!trimmedCourse) {
     errors.course = 'Course is required.';
   } else if (trimmedCourse.length > 120) {
     errors.course = 'Course must be 120 characters or fewer.';
+  } else if (isAddingNewCourse && existingCourses.length > 0) {
+    const duplicate = existingCourses.find(
+      (existing) => normalizeCourse(existing) === normalizeCourse(trimmedCourse)
+    );
+    if (duplicate) {
+      errors.course = `"${duplicate}" already exists. Please select it from the dropdown instead.`;
+    }
   }
 
   return errors;
@@ -140,20 +163,24 @@ export default function App() {
   const [refreshTick, setRefreshTick] = useState(0);
 
   // Bulk selection & bulk delete modal state
+  const [bulkMode, setBulkMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteError, setBulkDeleteError] = useState('');
   const bulkDeletingRef = useRef(false);
 
-  // CSV export loading state
+  // CSV export dialog & loading state
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportError, setExportError] = useState('');
 
   // Unified Add / Edit Student modal & Preview Dialog state
   const [modalStep, setModalStep] = useState('closed'); // 'closed' | 'form' | 'preview'
   const [formMode, setFormMode] = useState('add'); // 'add' | 'edit'
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [formValues, setFormValues] = useState(EMPTY_FORM_VALUES);
+  const [isAddingNewCourse, setIsAddingNewCourse] = useState(false);
   const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -164,6 +191,9 @@ export default function App() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const deletingRef = useRef(false);
+
+  // Quick-View Student Details modal state
+  const [viewingStudent, setViewingStudent] = useState(null);
 
   // Toast notification state
   const [toast, setToast] = useState(null);
@@ -183,7 +213,11 @@ export default function App() {
 
   // Lock background scroll while any modal is open
   const isAnyModalOpen =
-    modalStep !== 'closed' || deletingStudent !== null || bulkDeleteOpen;
+    modalStep !== 'closed' ||
+    deletingStudent !== null ||
+    bulkDeleteOpen ||
+    exportDialogOpen ||
+    viewingStudent !== null;
   useEffect(() => {
     if (!isAnyModalOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
@@ -418,6 +452,22 @@ export default function App() {
     });
   }, [students]);
 
+  const handleToggleBulkMode = useCallback(() => {
+    setBulkMode((prev) => {
+      if (prev) {
+        setSelectedIds([]);
+        setBulkDeleteError('');
+      }
+      return !prev;
+    });
+  }, []);
+
+  const handleExitBulkMode = useCallback(() => {
+    setBulkMode(false);
+    setSelectedIds([]);
+    setBulkDeleteError('');
+  }, []);
+
   const handleOpenBulkDelete = useCallback(() => {
     if (selectedIds.length === 0) return;
     setBulkDeleteError('');
@@ -447,6 +497,7 @@ export default function App() {
 
       setBulkDeleteOpen(false);
       setSelectedIds([]);
+      setBulkMode(false);
 
       if (deletedIds.length >= students.length && page > 1) {
         setPage((prev) => prev - 1);
@@ -481,101 +532,111 @@ export default function App() {
     }
   }, [page, selectedIds, showToast, students.length]);
 
-  // --- Export CSV ---
-  const handleExportCsv = useCallback(async () => {
+  // --- Export CSV Dialog & Download ---
+  const handleOpenExportDialog = useCallback(() => {
+    setExportError('');
+    setExportDialogOpen(true);
+  }, []);
+
+  const handleCloseExportDialog = useCallback(() => {
     if (exportingCsv) return;
-    if (isInvalidIdSearch) {
-      showToast(
-        'warning',
-        'Invalid search filter',
-        'Enter a valid numeric Student ID or clear the search before exporting.'
-      );
-      return;
-    }
+    setExportError('');
+    setExportDialogOpen(false);
+  }, [exportingCsv]);
 
-    setExportingCsv(true);
-    try {
-      const csvText = await exportStudentsCsv({
-        searchType,
-        search: debouncedSearch,
-        course: selectedCourse,
-        sortBy,
-        sortOrder,
-      });
+  const handleConfirmExportCsv = useCallback(
+    async (courseScope, filename) => {
+      if (exportingCsv) return;
 
-      const lines = csvText
-        .trim()
-        .split(/\r?\n/)
-        .filter((line) => line.length > 0);
+      setExportingCsv(true);
+      setExportError('');
+      try {
+        const csvText = await exportStudentsCsv({
+          course: courseScope,
+          sortBy,
+          sortOrder,
+        });
 
-      if (lines.length <= 1) {
+        const lines = csvText
+          .trim()
+          .split(/\r?\n/)
+          .filter((line) => line.length > 0);
+
+        if (lines.length <= 1) {
+          const scopeLabel = courseScope || 'All Courses';
+          setExportDialogOpen(false);
+          showToast(
+            'warning',
+            'No students to export',
+            `No student records found for ${scopeLabel}.`
+          );
+          return;
+        }
+
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+
+        const exportedCount = lines.length - 1;
+        const scopeLabel = courseScope || 'All Courses';
+        setExportDialogOpen(false);
         showToast(
-          'warning',
-          'No students to export',
-          'There are no matching student records available for CSV export.'
+          'success',
+          'CSV exported',
+          `Downloaded ${exportedCount} ${exportedCount === 1 ? 'student' : 'students'} (${scopeLabel}) to ${filename}.`
         );
-        return;
+      } catch (err) {
+        const message = extractApiError(
+          err,
+          'Failed to export CSV from the backend.'
+        );
+        setExportError(message);
+        showToast('error', 'CSV export failed', message);
+      } finally {
+        setExportingCsv(false);
       }
-
-      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = 'students-export.csv';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(blobUrl);
-
-      const exportedCount = lines.length - 1;
-      showToast(
-        'success',
-        'CSV exported',
-        `Downloaded ${exportedCount} ${exportedCount === 1 ? 'student' : 'students'} to students-export.csv.`
-      );
-    } catch (err) {
-      const message = extractApiError(
-        err,
-        'Failed to export CSV from the backend.'
-      );
-      showToast('error', 'CSV export failed', message);
-    } finally {
-      setExportingCsv(false);
-    }
-  }, [
-    debouncedSearch,
-    exportingCsv,
-    isInvalidIdSearch,
-    searchType,
-    selectedCourse,
-    showToast,
-    sortBy,
-    sortOrder,
-  ]);
+    },
+    [exportingCsv, showToast, sortBy, sortOrder]
+  );
 
   // --- Add / Edit / Preview Flow (Single Reusable StudentForm) ---
   const handleOpenAddModal = useCallback(() => {
     setFormMode('add');
     setEditingStudentId(null);
     setFormValues(EMPTY_FORM_VALUES);
+    setIsAddingNewCourse(stats.courses.length === 0);
     setFormErrors({});
     setSubmitError('');
     setModalStep('form');
-  }, []);
+  }, [stats.courses.length]);
 
-  const handleOpenEditModal = useCallback((student) => {
-    setFormMode('edit');
-    setEditingStudentId(student.studentId);
-    setFormValues({
-      firstName: student.firstName ?? '',
-      lastName: student.lastName ?? '',
-      age: String(student.age ?? ''),
-      course: student.course ?? '',
-    });
-    setFormErrors({});
-    setSubmitError('');
-    setModalStep('form');
-  }, []);
+  const handleOpenEditModal = useCallback(
+    (student) => {
+      const existingMatch = stats.courses.find(
+        (c) => normalizeCourse(c) === normalizeCourse(student.course)
+      );
+      setFormMode('edit');
+      setEditingStudentId(student.studentId);
+      setFormValues({
+        firstName: student.firstName ?? '',
+        lastName: student.lastName ?? '',
+        age: String(student.age ?? ''),
+        course: existingMatch || student.course || '',
+        gender: VALID_GENDERS.has(student.gender) ? student.gender : 'Other',
+      });
+      setIsAddingNewCourse(stats.courses.length === 0 || !existingMatch);
+      setFormErrors({});
+      setSubmitError('');
+      setModalStep('form');
+    },
+    [stats.courses]
+  );
 
   const handleCloseFormModal = useCallback(() => {
     if (submittingRef.current) return;
@@ -598,13 +659,19 @@ export default function App() {
   const handleFormSubmit = useCallback(
     (event) => {
       event.preventDefault();
-      const validationErrors = validateStudentForm(formValues);
+      const validationErrors = validateStudentForm(
+        formValues,
+        stats.courses,
+        isAddingNewCourse
+      );
       if (Object.keys(validationErrors).length > 0) {
         setFormErrors(validationErrors);
         showToast(
           'warning',
           'Validation error',
-          'Please fix the highlighted fields before continuing.'
+          validationErrors.course && isAddingNewCourse
+            ? validationErrors.course
+            : 'Please fix the highlighted fields before continuing.'
         );
         return;
       }
@@ -612,7 +679,7 @@ export default function App() {
       setSubmitError('');
       setModalStep('preview');
     },
-    [formValues, showToast]
+    [formValues, isAddingNewCourse, showToast, stats.courses]
   );
 
   // Return from Preview Dialog to the SAME StudentForm preserving all values
@@ -634,7 +701,8 @@ export default function App() {
       firstName: formValues.firstName.trim(),
       lastName: formValues.lastName.trim(),
       age: Number(formValues.age),
-      course: formValues.course.trim(),
+      course: formValues.course.trim().replace(/\s+/g, ' '),
+      gender: formValues.gender,
     };
 
     try {
@@ -898,7 +966,7 @@ export default function App() {
               {/* Student Listing Glass Card */}
               <section
                 aria-label="Student directory"
-                className="glass-card overflow-hidden rounded-2xl"
+                className="glass-card rounded-2xl"
               >
                 {/* Card Header & Query Controls */}
                 <div className="border-b border-slate-200/70 p-5 dark:border-slate-800">
@@ -925,7 +993,7 @@ export default function App() {
 
                       <button
                         type="button"
-                        onClick={handleExportCsv}
+                        onClick={handleOpenExportDialog}
                         disabled={exportingCsv}
                         className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#7565F5]/40 hover:bg-[#F5F3FF] disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#0E0E1D] dark:text-slate-100 dark:hover:bg-white/10"
                       >
@@ -984,38 +1052,68 @@ export default function App() {
                         onSortByChange={handleSortByChange}
                         onSortOrderToggle={handleSortOrderToggle}
                       />
+
+                      <button
+                        type="button"
+                        onClick={handleToggleBulkMode}
+                        aria-pressed={bulkMode}
+                        className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition ${
+                          bulkMode
+                            ? 'border-rose-500 bg-rose-600 text-white shadow-xs hover:bg-rose-700'
+                            : 'border-rose-200 bg-rose-50/80 text-rose-600 hover:border-rose-300 hover:bg-rose-100/80 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20'
+                        }`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="leading-none">
+                          {bulkMode ? 'Cancel Bulk' : 'Bulk Delete'}
+                        </span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Contextual Bulk Selection Bar */}
-                  {selectedIds.length > 0 && (
+                  {/* Contextual Bulk Selection Bar (shown only in Bulk Delete mode) */}
+                  {bulkMode && (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#7565F5]/25 bg-[#F5F3FF] px-4 py-2.5 dark:border-[#7565F5]/30 dark:bg-[#7565F5]/15">
                       <div className="flex items-center gap-2.5 text-xs font-bold text-[#0F172A] sm:text-sm dark:text-white">
                         <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#7565F5] px-2 text-xs font-bold text-white">
                           {selectedIds.length}
                         </span>
                         <span>
-                          {selectedIds.length === 1
-                            ? 'student selected'
-                            : 'students selected'}
+                          {selectedIds.length === 0
+                            ? 'Select students to delete'
+                            : selectedIds.length === 1
+                              ? 'student selected'
+                              : 'students selected'}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setSelectedIds([])}
+                          onClick={handleToggleSelectAllVisible}
+                          disabled={students.length === 0}
+                          className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-[#7565F5] transition hover:bg-white disabled:opacity-50 dark:text-[#C4BCFF] dark:hover:bg-white/10"
+                        >
+                          {students.length > 0 &&
+                          selectedIds.length === students.length
+                            ? 'Deselect All'
+                            : `Select All (${students.length})`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExitBulkMode}
                           className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-white hover:text-[#0F172A] dark:text-slate-300 dark:hover:bg-white/10"
                         >
-                          Clear Selection
+                          Cancel
                         </button>
                         <button
                           type="button"
                           onClick={handleOpenBulkDelete}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
+                          disabled={selectedIds.length === 0}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                          <span>Bulk Delete ({selectedIds.length})</span>
+                          <span>Delete Selected ({selectedIds.length})</span>
                         </button>
                       </div>
                     </div>
@@ -1029,13 +1127,14 @@ export default function App() {
                   error={studentsError}
                   activeSearch={debouncedSearch}
                   selectedCourse={selectedCourse}
+                  bulkMode={bulkMode}
                   selectedIds={selectedIds}
                   onToggleSelect={handleToggleSelectStudent}
-                  onToggleSelectAll={handleToggleSelectAllVisible}
                   onRetry={handleRefreshAll}
                   onClearFilters={handleClearAllFilters}
                   onClearCourse={() => handleCourseChange('')}
                   onAddStudent={handleOpenAddModal}
+                  onViewStudent={setViewingStudent}
                   onEditStudent={handleOpenEditModal}
                   onDeleteStudent={handleOpenDeleteModal}
                 />
@@ -1066,6 +1165,8 @@ export default function App() {
         values={formValues}
         errors={formErrors}
         existingCourses={stats.courses}
+        isAddingNewCourse={isAddingNewCourse}
+        onCourseModeChange={setIsAddingNewCourse}
         onChange={handleFormFieldChange}
         onSubmit={handleFormSubmit}
         onClose={handleCloseFormModal}
@@ -1101,6 +1202,25 @@ export default function App() {
         deleteError={bulkDeleteError}
         onCancel={handleCancelBulkDelete}
         onConfirm={handleConfirmBulkDelete}
+      />
+
+      {/* Export CSV Course Scope Dialog */}
+      <ExportCsvDialog
+        isOpen={exportDialogOpen}
+        courses={stats.courses}
+        defaultCourse={selectedCourse}
+        totalStudents={stats.totalStudents}
+        exporting={exportingCsv}
+        exportError={exportError}
+        onCancel={handleCloseExportDialog}
+        onConfirm={handleConfirmExportCsv}
+      />
+
+      {/* Read-Only Student Quick-View Details Modal */}
+      <StudentDetailsModal
+        student={viewingStudent}
+        onClose={() => setViewingStudent(null)}
+        onEdit={handleOpenEditModal}
       />
     </div>
   );

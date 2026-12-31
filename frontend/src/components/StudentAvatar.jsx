@@ -1,37 +1,45 @@
-const AVATAR_PALETTE = [
-  'bg-[#7565F5] text-white',
-  'bg-[#17172B] text-[#B8F3D5]',
-  'bg-[#4F46E5] text-white',
-  'bg-[#0F766E] text-white',
-  'bg-[#334155] text-white',
-  'bg-[#6D28D9] text-white',
-  'bg-[#0369A1] text-white',
-  'bg-[#047857] text-white',
-];
-
 function getInitials(firstName = '', lastName = '') {
   const first = firstName.trim().charAt(0).toUpperCase();
   const last = lastName.trim().charAt(0).toUpperCase();
   return `${first}${last}` || '?';
 }
 
-function getColorClass(seed) {
-  const text = String(seed || '');
-  let hash = 0;
-  for (let i = 0; i < text.length; i += 1) {
-    hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-  }
-  return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
-}
+const RAINBOW_STYLE = {
+  backgroundImage:
+    'linear-gradient(135deg, #FCA5A5 0%, #FDE68A 25%, #86EFAC 50%, #93C5FD 75%, #E9D5FF 100%)',
+};
 
-export default function StudentAvatar({ firstName, lastName, studentId }) {
+export default function StudentAvatar({ firstName, lastName, gender }) {
   const initials = getInitials(firstName, lastName);
-  const colorClass = getColorClass(`${studentId ?? ''}-${firstName}-${lastName}`);
+  const normalizedGender = String(gender || '').trim().toLowerCase();
+
+  if (normalizedGender === 'male') {
+    return (
+      <div
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-xs font-bold tracking-wide text-sky-900 ring-2 ring-white dark:bg-sky-300/90 dark:text-sky-950 dark:ring-[#17172B]"
+      >
+        {initials}
+      </div>
+    );
+  }
+
+  if (normalizedGender === 'female') {
+    return (
+      <div
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-200 text-xs font-bold tracking-wide text-pink-900 ring-2 ring-white dark:bg-pink-300/90 dark:text-pink-950 dark:ring-[#17172B]"
+      >
+        {initials}
+      </div>
+    );
+  }
 
   return (
     <div
       aria-hidden="true"
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold tracking-wide ring-2 ring-white dark:ring-[#17172B] ${colorClass}`}
+      style={RAINBOW_STYLE}
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold tracking-wide text-[#0F172A] ring-2 ring-white dark:ring-[#17172B]"
     >
       {initials}
     </div>

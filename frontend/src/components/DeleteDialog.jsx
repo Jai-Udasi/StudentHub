@@ -63,7 +63,7 @@ export default function DeleteDialog({
               <StudentAvatar
                 firstName={student.firstName}
                 lastName={student.lastName}
-                studentId={student.studentId}
+                gender={student.gender}
               />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-[#0F172A] dark:text-white">

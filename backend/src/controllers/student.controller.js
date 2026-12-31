@@ -59,11 +59,21 @@ export const getStudentStats = asyncHandler(async (_req, res) => {
     },
   ]);
 
-  const sortedCourses = summary?.courses
-    ? [...summary.courses].sort((a, b) =>
-        a.localeCompare(b, 'en', { sensitivity: 'base' })
-      )
-    : [];
+  // Deduplicate courses case-insensitively and normalize whitespace
+  const uniqueCourseMap = new Map();
+  if (summary?.courses) {
+    for (const rawCourse of summary.courses) {
+      const normalized = String(rawCourse || '').trim().replace(/\s+/g, ' ');
+      const key = normalized.toLowerCase();
+      if (normalized && !uniqueCourseMap.has(key)) {
+        uniqueCourseMap.set(key, normalized);
+      }
+    }
+  }
+
+  const sortedCourses = [...uniqueCourseMap.values()].sort((a, b) =>
+    a.localeCompare(b, 'en', { sensitivity: 'base' })
+  );
 
   res.status(200).json({
     status: 'success',
@@ -82,7 +92,7 @@ export const getStudentStats = asyncHandler(async (_req, res) => {
 
 export const createStudent = asyncHandler(async (req, res) => {
   const studentId = await getNextStudentId();
-  const { firstName, lastName, age, course } = req.validatedStudent;
+  const { firstName, lastName, age, course, gender } = req.validatedStudent;
 
   const student = await Student.create({
     studentId,
@@ -90,6 +100,7 @@ export const createStudent = asyncHandler(async (req, res) => {
     lastName,
     age,
     course,
+    gender: gender || 'Other',
   });
 
   res.status(201).json({
@@ -145,11 +156,18 @@ export const getStudentById = asyncHandler(async (req, res) => {
 });
 
 export const updateStudent = asyncHandler(async (req, res) => {
-  const { firstName, lastName, age, course } = req.validatedStudent;
+  const { firstName, lastName, age, course, gender } = req.validatedStudent;
+  const updateFields = {
+    firstName,
+    lastName,
+    age,
+    course,
+    ...(gender !== undefined ? { gender } : {}),
+  };
 
   const student = await Student.findOneAndUpdate(
     { studentId: req.studentId },
-    { $set: { firstName, lastName, age, course } },
+    { $set: updateFields },
     { new: true, runValidators: true }
   );
 

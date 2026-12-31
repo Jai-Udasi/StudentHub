@@ -5,6 +5,11 @@ const MAX_NAME_LENGTH = 100;
 const MAX_COURSE_LENGTH = 120;
 const MAX_AGE = 150;
 const MAX_QUERY_LENGTH = 120;
+const GENDER_MAP = new Map([
+  ['male', 'Male'],
+  ['female', 'Female'],
+  ['other', 'Other'],
+]);
 const ALLOWED_SORT_FIELDS = new Set(['studentId', 'firstName', 'lastName', 'age']);
 const ALLOWED_SORT_ORDERS = new Set(['asc', 'desc']);
 const ALLOWED_SEARCH_TYPES = new Set(['firstName', 'id']);
@@ -37,7 +42,7 @@ export function validateStudentPayload(req, _res, next) {
     );
   }
 
-  const { firstName, lastName, age, course } = req.body;
+  const { firstName, lastName, age, course, gender } = req.body;
 
   let cleanFirstName = '';
   if (typeof firstName !== 'string' || firstName.trim().length === 0) {
@@ -69,10 +74,27 @@ export function validateStudentPayload(req, _res, next) {
   let cleanCourse = '';
   if (typeof course !== 'string' || course.trim().length === 0) {
     errors.push('Course is required and cannot be empty');
-  } else if (course.trim().length > MAX_COURSE_LENGTH) {
-    errors.push(`Course must be ${MAX_COURSE_LENGTH} characters or fewer`);
   } else {
-    cleanCourse = course.trim();
+    const normalizedCourse = course.trim().replace(/\s+/g, ' ');
+    if (normalizedCourse.length > MAX_COURSE_LENGTH) {
+      errors.push(`Course must be ${MAX_COURSE_LENGTH} characters or fewer`);
+    } else {
+      cleanCourse = normalizedCourse;
+    }
+  }
+
+  let cleanGender;
+  if (gender !== undefined && gender !== null && gender !== '') {
+    if (typeof gender !== 'string') {
+      errors.push('Gender must be Male, Female, or Other');
+    } else {
+      const mapped = GENDER_MAP.get(gender.trim().toLowerCase());
+      if (!mapped) {
+        errors.push('Gender must be Male, Female, or Other');
+      } else {
+        cleanGender = mapped;
+      }
+    }
   }
 
   if (errors.length > 0) {
@@ -85,6 +107,7 @@ export function validateStudentPayload(req, _res, next) {
     lastName: cleanLastName,
     age,
     course: cleanCourse,
+    ...(cleanGender !== undefined ? { gender: cleanGender } : {}),
   };
 
   return next();

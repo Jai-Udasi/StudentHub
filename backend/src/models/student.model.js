@@ -37,6 +37,15 @@ const studentSchema = new mongoose.Schema(
       maxlength: [120, 'Course must be 120 characters or fewer'],
       index: true,
     },
+    gender: {
+      type: String,
+      enum: {
+        values: ['Male', 'Female', 'Other'],
+        message: 'Gender must be Male, Female, or Other',
+      },
+      default: 'Other',
+      trim: true,
+    },
   },
   {
     timestamps: true,

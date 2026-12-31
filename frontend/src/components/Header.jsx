@@ -65,14 +65,14 @@ export default function Header({
 
         <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-[#F5F3FF] py-1.5 pr-3 pl-1.5 dark:border-slate-700/80 dark:bg-white/5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7565F5] text-xs font-bold text-white">
-            AD
+            RI
           </div>
           <div className="hidden text-left sm:block">
             <p className="text-xs font-bold leading-tight text-[#0F172A] dark:text-white">
-              Admin
+              Dr. Rajesh Iyer
             </p>
             <p className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
-              Administrator
+              Academic Registrar
             </p>
           </div>
         </div>

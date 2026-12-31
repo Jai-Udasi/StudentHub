@@ -44,8 +44,9 @@ export default function PreviewDialog({
   const fields = [
     { label: 'First Name', value: values.firstName.trim() },
     { label: 'Last Name', value: values.lastName.trim() },
+    { label: 'Gender', value: values.gender },
     { label: 'Age', value: `${Number(values.age)} yrs` },
-    { label: 'Course', value: values.course.trim() },
+    { label: 'Course', value: values.course.trim().replace(/\s+/g, ' ') },
   ];
 
   return (
