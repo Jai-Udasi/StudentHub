@@ -14,6 +14,7 @@ import {
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import StatsCards from './components/StatsCards';
+import CourseBreakdown from './components/CourseBreakdown';
 import SearchBar from './components/SearchBar';
 import CourseFilter from './components/CourseFilter';
 import SortControl from './components/SortControl';
@@ -46,6 +47,7 @@ const INITIAL_STATS = {
   averageAge: 0,
   newlyAddedStudents: 0,
   courses: [],
+  courseBreakdown: [],
 };
 
 const INITIAL_PAGINATION = {
@@ -399,6 +401,20 @@ export default function App() {
   const handleCourseChange = (nextCourse) => {
     setSelectedCourse(nextCourse);
     setPage(1);
+  };
+
+  const handleOpenCourseInDirectory = (course) => {
+    setSelectedCourse(course);
+    setSearchInput('');
+    setDebouncedSearch('');
+    setPage(1);
+    setActiveTab('students');
+  };
+
+  const handleViewAllStudents = () => {
+    setSelectedCourse('');
+    setPage(1);
+    setActiveTab('students');
   };
 
   const handleSortByChange = (nextSortBy) => {
@@ -938,31 +954,37 @@ export default function App() {
                 </div>
               </section>
             </main>
-          ) : (
+          ) : activeTab === 'dashboard' ? (
             <main>
-              {activeTab === 'dashboard' && (
-                <>
-                  {statsError && (
-                    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                      <span>{statsError}</span>
-                      <button
-                        type="button"
-                        onClick={fetchStats}
-                        className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700"
-                      >
-                        Retry
-                      </button>
-                    </div>
-                  )}
-
-                  <StatsCards
-                    stats={stats}
-                    loading={statsLoading}
-                    error={statsError}
-                  />
-                </>
+              {statsError && (
+                <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                  <span>{statsError}</span>
+                  <button
+                    type="button"
+                    onClick={fetchStats}
+                    className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700"
+                  >
+                    Retry
+                  </button>
+                </div>
               )}
 
+              <StatsCards
+                stats={stats}
+                loading={statsLoading}
+                error={statsError}
+              />
+
+              <CourseBreakdown
+                courseBreakdown={stats.courseBreakdown}
+                totalStudents={stats.totalStudents}
+                loading={statsLoading}
+                onSelectCourse={handleOpenCourseInDirectory}
+                onViewAllStudents={handleViewAllStudents}
+              />
+            </main>
+          ) : (
+            <main>
               {/* Student Listing Glass Card */}
               <section
                 aria-label="Student directory"

@@ -4,7 +4,7 @@ const PAGE_META = {
   dashboard: {
     title: 'Student Dashboard',
     subtitle:
-      'Live enrollment metrics, course breakdown, and searchable student directory.',
+      'Live enrollment metrics and course-wise distribution overview.',
   },
   students: {
     title: 'Students Directory',

@@ -10,7 +10,7 @@ All data is persisted in MongoDB — no hardcoded student lists, fake database c
 
 ## 2. Features
 
-- **Real-Time Dashboard Statistics**: Live MongoDB aggregation for Total Students, Total Distinct Courses (case-insensitively deduplicated), Average Student Age, and Newly Added Students (last 7 days).
+- **Real-Time Dashboard & Course Breakdown**: Dedicated **Dashboard** view displaying live MongoDB aggregation for Total Students, Total Distinct Courses (case-insensitively deduplicated), Average Student Age, Newly Added Students (last 7 days), and an interactive **Enrollment by Course** horizontal bar breakdown (clicking any course opens the **Students** directory pre-filtered to that course).
 - **Full Student CRUD with Preview Confirmation**:
   - Single reusable `StudentForm` modal for both **Add Student** and **Edit Student**, featuring a dynamic **Course** dropdown (existing MongoDB courses + **+ Add New Course** with case-insensitive duplicate-course prevention) and a **Gender** selector (`Male`, `Female`, `Other`).
   - Mandatory **Preview Confirmation Dialog** before every `POST` or `PUT` request, with **Edit Details** returning to the same form with all values preserved.
@@ -71,6 +71,7 @@ StudentHub/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── BulkDeleteDialog.jsx    # Bulk delete confirmation modal
+│   │   │   ├── CourseBreakdown.jsx     # Dashboard-only course enrollment progress bars
 │   │   │   ├── CourseFilter.jsx        # Dynamic MongoDB course filter dropdown
 │   │   │   ├── DeleteDialog.jsx        # Single student delete confirmation modal
 │   │   │   ├── ExportCsvDialog.jsx     # Course-wise / All Courses CSV export dialog

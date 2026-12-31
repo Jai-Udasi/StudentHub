@@ -43,37 +43,55 @@ function escapeCsvCell(value) {
 export const getStudentStats = asyncHandler(async (_req, res) => {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-  const [summary] = await Student.aggregate([
-    {
-      $group: {
-        _id: null,
-        totalStudents: { $sum: 1 },
-        averageAge: { $avg: '$age' },
-        courses: { $addToSet: '$course' },
-        newlyAddedStudents: {
-          $sum: {
-            $cond: [{ $gte: ['$createdAt', sevenDaysAgo] }, 1, 0],
+  const [[summary], rawCourseCounts] = await Promise.all([
+    Student.aggregate([
+      {
+        $group: {
+          _id: null,
+          totalStudents: { $sum: 1 },
+          averageAge: { $avg: '$age' },
+          courses: { $addToSet: '$course' },
+          newlyAddedStudents: {
+            $sum: {
+              $cond: [{ $gte: ['$createdAt', sevenDaysAgo] }, 1, 0],
+            },
           },
         },
       },
-    },
+    ]),
+    Student.aggregate([
+      {
+        $group: {
+          _id: { $toLower: { $trim: { input: '$course' } } },
+          course: { $first: '$course' },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
   ]);
 
   // Deduplicate courses case-insensitively and normalize whitespace
   const uniqueCourseMap = new Map();
-  if (summary?.courses) {
-    for (const rawCourse of summary.courses) {
-      const normalized = String(rawCourse || '').trim().replace(/\s+/g, ' ');
-      const key = normalized.toLowerCase();
-      if (normalized && !uniqueCourseMap.has(key)) {
-        uniqueCourseMap.set(key, normalized);
-      }
+  for (const entry of rawCourseCounts) {
+    const normalized = String(entry.course || '').trim().replace(/\s+/g, ' ');
+    const key = normalized.toLowerCase();
+    if (!normalized) continue;
+    if (uniqueCourseMap.has(key)) {
+      uniqueCourseMap.get(key).count += entry.count;
+    } else {
+      uniqueCourseMap.set(key, { course: normalized, count: entry.count });
     }
   }
 
-  const sortedCourses = [...uniqueCourseMap.values()].sort((a, b) =>
-    a.localeCompare(b, 'en', { sensitivity: 'base' })
+  const courseBreakdown = [...uniqueCourseMap.values()].sort(
+    (a, b) =>
+      b.count - a.count ||
+      a.course.localeCompare(b.course, 'en', { sensitivity: 'base' })
   );
+
+  const sortedCourses = courseBreakdown
+    .map((item) => item.course)
+    .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 
   res.status(200).json({
     status: 'success',
@@ -86,6 +104,7 @@ export const getStudentStats = asyncHandler(async (_req, res) => {
           : 0,
       newlyAddedStudents: summary?.newlyAddedStudents ?? 0,
       courses: sortedCourses,
+      courseBreakdown,
     },
   });
 });
