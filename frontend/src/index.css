@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
+      BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #7565F5;
+    outline-offset: 2px;
+  }
+}
+
+.dashboard-bg {
+  background-color: #F5F3FF;
+  background-image:
+    radial-gradient(at 88% 8%, rgba(117, 101, 245, 0.08) 0px, transparent 46%),
+    radial-gradient(at 12% 90%, rgba(184, 243, 213, 0.28) 0px, transparent 48%);
+}
+
+.dark .dashboard-bg {
+  background-color: #0E0E1D;
+  background-image:
+    radial-gradient(at 86% 10%, rgba(117, 101, 245, 0.14) 0px, transparent 48%),
+    radial-gradient(at 14% 88%, rgba(184, 243, 213, 0.06) 0px, transparent 46%);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 28px -12px rgba(23, 23, 43, 0.09);
+}
+
+.dark .glass-card {
+  background: rgba(23, 23, 43, 0.82);
+  border: 1px solid rgba(117, 101, 245, 0.18);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+.sidebar-glass {
+  background-color: #17172B;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 6px 0 28px -14px rgba(23, 23, 43, 0.45);
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-modal-backdrop {
+  animation: modalFadeIn 150ms ease-out forwards;
+}
+
+.animate-modal-panel {
+  animation: modalScaleIn 170ms ease-out forwards;
+}
+
+.animate-toast-in {
+  animation: toastSlideIn 180ms ease-out forwards;
+}

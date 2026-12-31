@@ -1,0 +1,2059 @@
+{
+  "info": {
+    "_postman_id": "f4b8c9d2-8a74-4e61-a1c2-3b9e4d5f6a01",
+    "name": "StudentHub API Testing",
+    "description": "Complete end-to-end API testing and verification suite for the StudentHub backend (Node.js, Express, MongoDB, Mongoose).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "studentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "duplicateNameStudentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "aliceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "priyaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "marcusId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "johnnyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deletedStudentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postDeleteStudentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "page1Ids",
+      "value": "[]",
+      "type": "string"
+    },
+    {
+      "key": "concurrentIds",
+      "value": "[]",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "item": [
+        {
+          "name": "GET API Health Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Health response reports ok and connected MongoDB\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"ok\");",
+                  "    pm.expect(json.service).to.eql(\"StudentHub API\");",
+                  "    pm.expect(json.database).to.be.an(\"object\");",
+                  "    pm.expect(json.database.status).to.eql(\"connected\");",
+                  "    pm.expect(json.database.name).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(json.timestamp).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Verifies that the Express API is running and connected to MongoDB."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Create Student",
+      "item": [
+        {
+          "name": "POST Create Primary Student (Saves studentId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Student is created with server-generated numeric studentId and trimmed fields\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data).to.be.an(\"object\");",
+                  "    pm.expect(json.data.studentId).to.be.a(\"number\");",
+                  "    pm.expect(Number.isInteger(json.data.studentId) && json.data.studentId > 0).to.be.true;",
+                  "    pm.expect(json.data.firstName).to.eql(\"John\");",
+                  "    pm.expect(json.data.lastName).to.eql(\"Doe\");",
+                  "    pm.expect(json.data.age).to.eql(20);",
+                  "    pm.expect(json.data.course).to.eql(\"Computer Science\");",
+                  "    pm.expect(json.data.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(json.data.updatedAt).to.be.a(\"string\");",
+                  "    pm.expect(json.data._id).to.be.undefined;",
+                  "",
+                  "    pm.collectionVariables.set(\"studentId\", String(json.data.studentId));",
+                  "    pm.environment.set(\"studentId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "description": "Creates a student with extra whitespace to verify trimming, validates response structure, and saves studentId into collection and environment variables.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"  John  \",\n  \"lastName\": \"  Doe  \",\n  \"age\": 20,\n  \"course\": \"  Computer Science  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Duplicate-Name Student (Different ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Duplicate name is allowed with a different studentId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const primaryId = Number(pm.collectionVariables.get(\"studentId\"));",
+                  "    pm.expect(json.data.firstName).to.eql(\"John\");",
+                  "    pm.expect(json.data.lastName).to.eql(\"Doe\");",
+                  "    pm.expect(json.data.studentId).to.not.eql(primaryId);",
+                  "    pm.expect(json.data.studentId).to.be.above(primaryId);",
+                  "    pm.collectionVariables.set(\"duplicateNameStudentId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "description": "Verifies two students can have the exact same firstName and lastName while receiving different unique studentIds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"age\": 22,\n  \"course\": \"Data Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Student - Alice Johnson (Mathematics)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves aliceId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.studentId).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"aliceId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Johnson\",\n  \"age\": 19,\n  \"course\": \"Mathematics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Student - Priya Sharma (Computer Science)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves priyaId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.studentId).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"priyaId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Priya\",\n  \"lastName\": \"Sharma\",\n  \"age\": 23,\n  \"course\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Student - Marcus Lee (Physics)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves marcusId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.studentId).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"marcusId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Marcus\",\n  \"lastName\": \"Lee\",\n  \"age\": 21,\n  \"course\": \"Physics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Student - Johnny Carter (Computer Science)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Saves johnnyId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.studentId).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"johnnyId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Johnny\",\n  \"lastName\": \"Carter\",\n  \"age\": 24,\n  \"course\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Concurrent Student Creation Verification (5 Simultaneous Requests)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Primary concurrent request returns 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const primaryJson = pm.response.json();",
+                  "const baseUrl = pm.variables.get(\"baseUrl\") || pm.collectionVariables.get(\"baseUrl\");",
+                  "const collectedIds = [primaryJson.data.studentId];",
+                  "const parallelPayloads = [",
+                  "    { firstName: \"Liam\", lastName: \"Concurrent1\", age: 21, course: \"Physics\" },",
+                  "    { firstName: \"Maya\", lastName: \"Concurrent2\", age: 22, course: \"Mathematics\" },",
+                  "    { firstName: \"Owen\", lastName: \"Concurrent3\", age: 19, course: \"Data Science\" },",
+                  "    { firstName: \"Sara\", lastName: \"Concurrent4\", age: 23, course: \"Computer Science\" }",
+                  "];",
+                  "",
+                  "let completed = 0;",
+                  "let allCreated = true;",
+                  "",
+                  "parallelPayloads.forEach(function (payload) {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + \"/api/students\",",
+                  "        method: \"POST\",",
+                  "        header: { \"Content-Type\": \"application/json\" },",
+                  "        body: { mode: \"raw\", raw: JSON.stringify(payload) }",
+                  "    }, function (err, res) {",
+                  "        completed += 1;",
+                  "        if (err || !res || res.code !== 201) {",
+                  "            allCreated = false;",
+                  "        } else {",
+                  "            const body = res.json();",
+                  "            collectedIds.push(body.data.studentId);",
+                  "        }",
+                  "        if (completed === parallelPayloads.length) {",
+                  "            pm.collectionVariables.set(\"concurrentIds\", JSON.stringify(collectedIds));",
+                  "            pm.test(\"All 5 concurrent creation requests succeed with strictly unique studentIds\", function () {",
+                  "                pm.expect(allCreated).to.be.true;",
+                  "                pm.expect(collectedIds.length).to.eql(5);",
+                  "                const uniqueSet = new Set(collectedIds);",
+                  "                pm.expect(uniqueSet.size).to.eql(5);",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "description": "Creates one student and fires 4 additional simultaneous POST /api/students requests via pm.sendRequest to verify concurrent requests allocate strictly unique studentIds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nora\",\n  \"lastName\": \"Concurrent0\",\n  \"age\": 20,\n  \"course\": \"Physics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Get Students",
+      "item": [
+        {
+          "name": "GET All Students (Default Pagination)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Returns paginated student list and valid metadata\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data).to.be.an(\"array\");",
+                  "    pm.expect(json.data.length).to.be.at.least(1);",
+                  "    pm.expect(json.data.length).to.be.at.most(10);",
+                  "    pm.expect(json.pagination).to.be.an(\"object\");",
+                  "    pm.expect(json.pagination.currentPage).to.eql(1);",
+                  "    pm.expect(json.pagination.pageSize).to.eql(10);",
+                  "    pm.expect(json.pagination.totalRecords).to.be.at.least(6);",
+                  "    pm.expect(json.pagination.totalPages).to.eql(Math.ceil(json.pagination.totalRecords / 10));",
+                  "",
+                  "    const sample = json.data[0];",
+                  "    pm.expect(sample).to.have.all.keys(\"studentId\", \"firstName\", \"lastName\", \"age\", \"course\", \"createdAt\", \"updatedAt\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Get Student By ID",
+      "item": [
+        {
+          "name": "GET Student By Saved studentId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Returns exact student matching saved studentId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const expectedId = Number(pm.collectionVariables.get(\"studentId\"));",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data.studentId).to.eql(expectedId);",
+                  "    pm.expect(json.data.firstName).to.eql(\"John\");",
+                  "    pm.expect(json.data.lastName).to.eql(\"Doe\");",
+                  "    pm.expect(json.data.age).to.eql(20);",
+                  "    pm.expect(json.data.course).to.eql(\"Computer Science\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Update Student",
+      "item": [
+        {
+          "name": "PUT Update Student By Saved studentId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Student details updated while preserving studentId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const expectedId = Number(pm.collectionVariables.get(\"studentId\"));",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data.studentId).to.eql(expectedId);",
+                  "    pm.expect(json.data.firstName).to.eql(\"Jonathan\");",
+                  "    pm.expect(json.data.lastName).to.eql(\"Doe-Updated\");",
+                  "    pm.expect(json.data.age).to.eql(21);",
+                  "    pm.expect(json.data.course).to.eql(\"Computer Science\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"  Jonathan  \",\n  \"lastName\": \"  Doe-Updated  \",\n  \"age\": 21,\n  \"course\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Verify Updated Student Persisted in MongoDB",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated values persisted when retrieving student\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.firstName).to.eql(\"Jonathan\");",
+                  "    pm.expect(json.data.lastName).to.eql(\"Doe-Updated\");",
+                  "    pm.expect(json.data.age).to.eql(21);",
+                  "    pm.expect(json.data.course).to.eql(\"Computer Science\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Delete Student",
+      "item": [
+        {
+          "name": "DELETE Student By Saved studentId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Deleted student record returned and ID recorded\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const targetId = Number(pm.collectionVariables.get(\"studentId\"));",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data.studentId).to.eql(targetId);",
+                  "    pm.collectionVariables.set(\"deletedStudentId\", String(targetId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Verify Deleted Student Is Removed (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted student returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{deletedStudentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{deletedStudentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Student After Deletion (Verify ID Not Reused)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"New studentId is strictly greater than deleted ID and never reused\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const deletedId = Number(pm.collectionVariables.get(\"deletedStudentId\"));",
+                  "    pm.expect(json.data.studentId).to.be.above(deletedId);",
+                  "    pm.expect(json.data.studentId).to.not.eql(deletedId);",
+                  "    pm.collectionVariables.set(\"postDeleteStudentId\", String(json.data.studentId));",
+                  "    pm.collectionVariables.set(\"studentId\", String(json.data.studentId));",
+                  "    pm.environment.set(\"studentId\", String(json.data.studentId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Elena\",\n  \"lastName\": \"Vance\",\n  \"age\": 22,\n  \"course\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Search Students",
+      "item": [
+        {
+          "name": "GET Search By First Name (Case-Insensitive Partial Match)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Matches partial first names case-insensitively (John, Johnny)\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.be.at.least(2);",
+                  "    json.data.forEach(function (student) {",
+                  "        pm.expect(student.firstName.toLowerCase()).to.include(\"john\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?searchType=firstName&search=john",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "searchType",
+                  "value": "firstName"
+                },
+                {
+                  "key": "search",
+                  "value": "john"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Search By Exact Student ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Returns exact match for numeric studentId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const targetId = Number(pm.collectionVariables.get(\"postDeleteStudentId\"));",
+                  "    pm.expect(json.data).to.have.lengthOf(1);",
+                  "    pm.expect(json.data[0].studentId).to.eql(targetId);",
+                  "    pm.expect(json.data[0].firstName).to.eql(\"Elena\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?searchType=id&search={{postDeleteStudentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "searchType",
+                  "value": "id"
+                },
+                {
+                  "key": "search",
+                  "value": "{{postDeleteStudentId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Course Filtering",
+      "item": [
+        {
+          "name": "GET Filter By Course (Computer Science)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"All returned students belong to Computer Science\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.be.at.least(2);",
+                  "    json.data.forEach(function (student) {",
+                  "        pm.expect(student.course.toLowerCase()).to.eql(\"computer science\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?course=Computer Science",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "course",
+                  "value": "Computer Science"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Combined Search + Course Filter + Sorting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Results satisfy search, course filter, and descending age sort simultaneously\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.be.at.least(2);",
+                  "    for (let i = 0; i < json.data.length; i++) {",
+                  "        pm.expect(json.data[i].course.toLowerCase()).to.eql(\"computer science\");",
+                  "        pm.expect(json.data[i].firstName.toLowerCase()).to.include(\"a\");",
+                  "        if (i > 0) {",
+                  "            pm.expect(json.data[i - 1].age).to.be.at.least(json.data[i].age);",
+                  "        }",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?searchType=firstName&search=a&course=Computer Science&sortBy=age&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "searchType",
+                  "value": "firstName"
+                },
+                {
+                  "key": "search",
+                  "value": "a"
+                },
+                {
+                  "key": "course",
+                  "value": "Computer Science"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "age"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Sorting",
+      "item": [
+        {
+          "name": "GET Sort By First Name Ascending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Students are sorted by firstName ascending\", function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.length).to.be.at.least(2);",
+                  "    for (let i = 1; i < data.length; i++) {",
+                  "        const cmp = data[i - 1].firstName.localeCompare(data[i].firstName, \"en\", { sensitivity: \"base\" });",
+                  "        pm.expect(cmp).to.be.at.most(0);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?sortBy=firstName&sortOrder=asc&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "firstName"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Sort By Last Name Descending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Students are sorted by lastName descending\", function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.length).to.be.at.least(2);",
+                  "    for (let i = 1; i < data.length; i++) {",
+                  "        const cmp = data[i - 1].lastName.localeCompare(data[i].lastName, \"en\", { sensitivity: \"base\" });",
+                  "        pm.expect(cmp).to.be.at.least(0);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?sortBy=lastName&sortOrder=desc&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "lastName"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Sort By Age Ascending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Students are sorted by age ascending\", function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.length).to.be.at.least(2);",
+                  "    for (let i = 1; i < data.length; i++) {",
+                  "        pm.expect(data[i - 1].age).to.be.at.most(data[i].age);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?sortBy=age&sortOrder=asc&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "age"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Sort By Student ID Descending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Students are sorted by studentId descending\", function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.length).to.be.at.least(2);",
+                  "    for (let i = 1; i < data.length; i++) {",
+                  "        pm.expect(data[i - 1].studentId).to.be.above(data[i].studentId);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?sortBy=studentId&sortOrder=desc&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "studentId"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Pagination",
+      "item": [
+        {
+          "name": "GET Page 1 (limit=2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Page 1 returns 2 records and accurate pagination metadata\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.lengthOf(2);",
+                  "    pm.expect(json.pagination.currentPage).to.eql(1);",
+                  "    pm.expect(json.pagination.pageSize).to.eql(2);",
+                  "    pm.expect(json.pagination.totalRecords).to.be.at.least(4);",
+                  "    pm.expect(json.pagination.totalPages).to.eql(Math.ceil(json.pagination.totalRecords / 2));",
+                  "    pm.collectionVariables.set(\"page1Ids\", JSON.stringify(json.data.map(function (s) { return s.studentId; })));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?page=1&limit=2&sortBy=studentId&sortOrder=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "studentId"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Page 2 (limit=2, Non-Overlapping Records)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Page 2 returns next 2 non-overlapping records\", function () {",
+                  "    const json = pm.response.json();",
+                  "    const page1Ids = JSON.parse(pm.collectionVariables.get(\"page1Ids\") || \"[]\");",
+                  "    const page2Ids = json.data.map(function (s) { return s.studentId; });",
+                  "    pm.expect(json.data).to.have.lengthOf(2);",
+                  "    pm.expect(json.pagination.currentPage).to.eql(2);",
+                  "    pm.expect(json.pagination.pageSize).to.eql(2);",
+                  "    page2Ids.forEach(function (id) {",
+                  "        pm.expect(page1Ids).to.not.include(id);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?page=2&limit=2&sortBy=studentId&sortOrder=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "studentId"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11. Bulk Delete",
+      "item": [
+        {
+          "name": "DELETE Bulk Delete Multiple Students",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Bulk delete removes all 3 requested students\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "    pm.expect(json.data.deletedCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "bulk"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentIds\": [{{duplicateNameStudentId}}, {{aliceId}}, {{priyaId}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Verify Bulk Deleted Student Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Bulk-deleted student is no longer found (404)\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{aliceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{aliceId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. CSV Export",
+      "item": [
+        {
+          "name": "GET Export All Students as CSV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response includes CSV Content-Type and attachment Content-Disposition headers\", function () {",
+                  "    const contentType = pm.response.headers.get(\"Content-Type\") || \"\";",
+                  "    const disposition = pm.response.headers.get(\"Content-Disposition\") || \"\";",
+                  "    pm.expect(contentType.toLowerCase()).to.include(\"text/csv\");",
+                  "    pm.expect(disposition).to.include(\"attachment\");",
+                  "    pm.expect(disposition).to.include(\"students.csv\");",
+                  "});",
+                  "pm.test(\"CSV body contains valid header row and exported student data\", function () {",
+                  "    const text = pm.response.text();",
+                  "    const lines = text.trim().split(/\\r?\\n/);",
+                  "    pm.expect(lines[0]).to.eql(\"studentId,firstName,lastName,age,course,createdAt,updatedAt\");",
+                  "    pm.expect(lines.length).to.be.at.least(2);",
+                  "    const activeId = pm.collectionVariables.get(\"postDeleteStudentId\");",
+                  "    pm.expect(text).to.include(activeId + \",Elena,Vance,22,Computer Science\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "export"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Export Filtered Students as CSV (Computer Science)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Filtered CSV contains only Computer Science students\", function () {",
+                  "    const lines = pm.response.text().trim().split(/\\r?\\n/);",
+                  "    pm.expect(lines[0]).to.eql(\"studentId,firstName,lastName,age,course,createdAt,updatedAt\");",
+                  "    pm.expect(lines.length).to.be.at.least(2);",
+                  "    for (let i = 1; i < lines.length; i++) {",
+                  "        pm.expect(lines[i]).to.include(\",Computer Science,\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/export?course=Computer Science",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "course",
+                  "value": "Computer Science"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13. Error Handling",
+      "item": [
+        {
+          "name": "POST Reject Client-Supplied studentId (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects manual studentId with 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"error\");",
+                  "    pm.expect(json.errors).to.be.an(\"array\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": 9999,\n  \"firstName\": \"Manual\",\n  \"lastName\": \"IdAttempt\",\n  \"age\": 20,\n  \"course\": \"Physics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Reject Empty Name, Negative Age & Empty Course (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects invalid fields with 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"error\");",
+                  "    pm.expect(json.errors.length).to.be.at.least(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"   \",\n  \"lastName\": \"\",\n  \"age\": -5,\n  \"course\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Reject Non-Integer Age (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects non-integer age with 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Ray\",\n  \"age\": 20.5,\n  \"course\": \"Physics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Reject Invalid Student ID Format (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects non-numeric studentId with 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/invalid-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "invalid-id"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Nonexistent Student ID Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Nonexistent studentId returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Nonexistent Student ID Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Updating nonexistent student returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ghost\",\n  \"lastName\": \"Student\",\n  \"age\": 22,\n  \"course\": \"History\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Nonexistent Student ID Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleting nonexistent student returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Reject Invalid Sort Parameter (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects unsupported sortBy parameter with 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?sortBy=invalidField&sortOrder=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "invalidField"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Reject Invalid ID Search Value (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects non-numeric search value when searchType=id with 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students?searchType=id&search=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "searchType",
+                  "value": "id"
+                },
+                {
+                  "key": "search",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Reject Empty Bulk Delete Array (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejects empty studentIds array with 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "bulk"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Unknown Route Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unknown route returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"error\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/unknown-endpoint",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "unknown-endpoint"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
